@@ -1,0 +1,8 @@
+ENV=dev
+JWT_SECRET=kepo-ya
+
+# System initialization (first run only)
+# In DEV: defaults to admin@local / admin123 if not set
+# In STAGING/PROD: both are REQUIRED
+MIA_INIT_SUPER_EMAIL=
+MIA_INIT_SUPER_PASSWORD=
