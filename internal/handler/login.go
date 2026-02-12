@@ -34,6 +34,18 @@ func NewLoginHandler(db *sql.DB, cfg *config.Config, auditLogger *audit.Logger) 
 	}
 }
 
+// Login godoc
+// @Summary     User login
+// @Description Authenticate user with email and password, returns JWT token
+// @Tags        auth
+// @Accept      json
+// @Produce     json
+// @Param       request body LoginRequest true "Login credentials"
+// @Success     200  {object}  LoginResponse  "Login successful"
+// @Failure     400  {object}  map[string]string  "Invalid request"
+// @Failure     401  {object}  map[string]string  "Unauthorized"
+// @Failure     500  {object}  map[string]string  "Internal server error"
+// @Router      /auth/login [post]
 func (h *LoginHandler) Login(c *gin.Context) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -121,4 +133,3 @@ func (h *LoginHandler) getUserPermissions(userID int) ([]string, error) {
 
 	return permissions, rows.Err()
 }
-

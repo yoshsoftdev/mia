@@ -29,6 +29,18 @@ func NewDevLoginHandler(cfg *config.Config, auditLogger *audit.Logger) *DevLogin
 	}
 }
 
+// DevLogin godoc
+// @Summary     Dev login (DEV only)
+// @Description Fast development login without password. Only available in dev environment
+// @Tags        auth
+// @Accept      json
+// @Produce     json
+// @Param       request body DevLoginRequest true "Developer name"
+// @Success     200  {object}  DevLoginResponse  "Login successful"
+// @Failure     400  {object}  map[string]string  "Invalid request"
+// @Failure     404  {object}  map[string]string  "Not found (endpoint not available in non-dev environments)"
+// @Failure     500  {object}  map[string]string  "Internal server error"
+// @Router      /auth/dev-login [post]
 func (h *DevLoginHandler) DevLogin(c *gin.Context) {
 	// This endpoint should only exist in dev environment
 	// If not dev, router should not register this route (404)

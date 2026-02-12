@@ -24,6 +24,11 @@ go.work
 *.db-shm
 *.db-wal
 
+# Swagger generated docs (will be regenerated)
+docs/swagger.json
+docs/swagger.yaml
+docs/docs.go
+
 # Environment files
 .env
 .env.local

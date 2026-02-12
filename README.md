@@ -66,9 +66,49 @@ On first run (when database is empty), MIA automatically:
 
 **Important**: After first initialization, remove `MIA_INIT_SUPER_PASSWORD` from your environment in production!
 
-3. Run the server:
+3. Install Swagger CLI tool (first time only):
+```bash
+# Install swag CLI tool
+go install github.com/swaggo/swag/cmd/swag@latest
+
+# Add GOPATH/bin to your PATH (add to ~/.zshrc or ~/.bashrc)
+export PATH=$PATH:$(go env GOPATH)/bin
+
+# Or use the Makefile command:
+make install-swag
+```
+
+4. Generate Swagger documentation:
+```bash
+make swagger
+# or manually: swag init -g cmd/server/main.go -o docs
+```
+
+**Troubleshooting**: If you get "command not found: swag", make sure:
+- You've installed swag: `go install github.com/swaggo/swag/cmd/swag@latest`
+- GOPATH/bin is in your PATH: `export PATH=$PATH:$(go env GOPATH)/bin`
+- Restart your terminal after adding to PATH
+
+5. Run the server:
 ```bash
 go run cmd/server/main.go
+```
+
+6. Access Swagger UI:
+```
+http://localhost:8080/swagger/index.html
+```
+
+## API Documentation
+
+Interactive API documentation is available via Swagger UI:
+
+- **Swagger UI**: `http://localhost:8080/swagger/index.html`
+- **Swagger JSON**: `http://localhost:8080/swagger/doc.json`
+
+To regenerate Swagger documentation after making changes:
+```bash
+make swagger
 ```
 
 ## API Endpoints
@@ -117,8 +157,24 @@ All protected endpoints require a Bearer token in the Authorization header:
 Authorization: Bearer <token>
 ```
 
-#### GET /api/example
-Example protected endpoint requiring `example.read` permission.
+#### Test Endpoints (for permission testing)
+
+These endpoints are provided to test the permission system:
+
+**Authentication only (no specific permission):**
+- `GET /api/test/me` - Get current authenticated user info
+
+**User permissions:**
+- `GET /api/test/user/read` - Requires `mia.user.read` permission
+- `POST /api/test/user/create` - Requires `mia.user.create` permission
+
+**Role permissions:**
+- `GET /api/test/role/read` - Requires `mia.role.read` permission
+
+**Permission permissions:**
+- `GET /api/test/permission/read` - Requires `mia.permission.read` permission
+
+**Note**: The super_admin role created during initialization has all these permissions, so you can test with the initial super admin user.
 
 ## Database Schema
 
@@ -153,6 +209,48 @@ To add a new migration:
 7. **Credential Protection**: In production, server panics if init credentials remain after initialization
 
 ## Development
+
+### Testing Permissions
+
+After initialization, you can test permissions using the test endpoints:
+
+1. **Login as super admin** (created during initialization):
+```bash
+# Using standard login
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@local","password":"admin123"}'
+
+# Response contains JWT token
+```
+
+2. **Test endpoints with token**:
+```bash
+# Test user read permission
+curl -X GET http://localhost:8080/api/test/user/read \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# Test user create permission
+curl -X POST http://localhost:8080/api/test/user/create \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# Test role read permission
+curl -X GET http://localhost:8080/api/test/role/read \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# Test permission read permission
+curl -X GET http://localhost:8080/api/test/permission/read \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+
+# Get current user info (no specific permission needed)
+curl -X GET http://localhost:8080/api/test/me \
+  -H "Authorization: Bearer YOUR_TOKEN_HERE"
+```
+
+3. **Test permission denial**:
+   - Create a user without permissions
+   - Try accessing protected endpoints
+   - Should receive 403 Forbidden
 
 ### Creating a Test User
 

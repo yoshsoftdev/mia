@@ -11,7 +11,30 @@ import (
 	"mia/internal/systeminit"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+
+	_ "mia/docs" // Swagger documentation
 )
+
+// @title           MIA - Management Identity & Access API
+// @version         1.0
+// @description     Identity & Access Management service API documentation
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.email  support@mia.local
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host      localhost:8080
+// @BasePath  /
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and JWT token.
 
 func main() {
 	// Load configuration
@@ -45,11 +68,22 @@ func main() {
 	// Initialize handlers
 	loginHandler := handler.NewLoginHandler(database.Conn(), cfg, auditLogger)
 	devLoginHandler := handler.NewDevLoginHandler(cfg, auditLogger)
+	testHandler := handler.NewTestHandler()
 
 	// Setup router
 	router := gin.Default()
 
+	// Swagger documentation endpoint
+	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	// Health check endpoint (no auth required)
+	// @Summary     Health check
+	// @Description Check if the service is running
+	// @Tags        health
+	// @Accept      json
+	// @Produce     json
+	// @Success     200  {object}  map[string]interface{}  "Service status"
+	// @Router      /health [get]
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok", "env": cfg.Env})
 	})
@@ -65,19 +99,34 @@ func main() {
 		}
 	}
 
-	// Protected routes example (for testing)
+	// Protected routes for testing permissions
 	protectedGroup := router.Group("/api")
 	protectedGroup.Use(auth.JWTMiddleware(cfg, auditLogger))
 	{
-		// Example protected endpoint requiring permission
-		protectedGroup.GET("/example", auth.RequirePermission("example.read", cfg, auditLogger), func(c *gin.Context) {
-			claims, _ := auth.GetClaims(c)
-			c.JSON(200, gin.H{
-				"message": "access granted",
-				"subject": claims.RegisteredClaims.Subject,
-				"type":    claims.Type,
-			})
-		})
+		// Test endpoints - no specific permission (just authentication)
+		testGroup := protectedGroup.Group("/test")
+		{
+			testGroup.GET("/me", testHandler.TestMe)
+		}
+
+		// Test endpoints - user permissions
+		userTestGroup := protectedGroup.Group("/test/user")
+		{
+			userTestGroup.GET("/read", auth.RequirePermission("mia.user.read", cfg, auditLogger), testHandler.TestUserRead)
+			userTestGroup.POST("/create", auth.RequirePermission("mia.user.create", cfg, auditLogger), testHandler.TestUserCreate)
+		}
+
+		// Test endpoints - role permissions
+		roleTestGroup := protectedGroup.Group("/test/role")
+		{
+			roleTestGroup.GET("/read", auth.RequirePermission("mia.role.read", cfg, auditLogger), testHandler.TestRoleRead)
+		}
+
+		// Test endpoints - permission permissions
+		permissionTestGroup := protectedGroup.Group("/test/permission")
+		{
+			permissionTestGroup.GET("/read", auth.RequirePermission("mia.permission.read", cfg, auditLogger), testHandler.TestPermissionRead)
+		}
 	}
 
 	// Start server
@@ -91,4 +140,3 @@ func main() {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }
-
